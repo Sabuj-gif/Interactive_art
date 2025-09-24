@@ -6,6 +6,19 @@ This project runs different Sense HAT artworks depending on which RFID card is s
 
 ## Project Structure
 
+rfid_art_project/  
+│  
+├── main.py  
+├── rfid_reader.py  
+│  
+├── art1/  
+│   └── run.py  
+├── art2/  
+│   └── run.py  
+├── art3/  
+│   └── run.py  
+└── art4/  
+    └── run.py  
 
 ---
 
@@ -24,11 +37,6 @@ Each artwork is a standalone `run.py` file inside its own folder (`art2/run.py`,
 Follow this pattern:
 
 ```python
-from sense_hat import SenseHat
-import time
-
-sense = SenseHat()
-
 try:
     while True:
         # Your artwork logic here
