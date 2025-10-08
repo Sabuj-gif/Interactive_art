@@ -1,8 +1,8 @@
 from sense_hat import SenseHat
-import time, random
+import time
 
 sense = SenseHat()
-sense.low_light = True
+#sense.low_light = True
 
 WALL  = (0, 70, 180)    # blue
 PATH  = (0, 0, 0)       # off/black
@@ -22,10 +22,28 @@ MAZE = [
     "########",
 ]
 
-# Ball position
-ball = [1,1]
+WIDTH, HEIGHT = 8, 8
+TILT_THRESHOLD = 0.35   # increase if too sensitive
+MOVE_DELAY = 0.14       # seconds between moves
 
-def draw_maze():
+# --- helpers ---
+def find_start():
+    for y, row in enumerate(MAZE):
+        for x, c in enumerate(row):
+            if c == 'S':
+                return [x, y]
+    return [1, 1]  # fallback
+
+def in_bounds(x, y):
+    return 0 <= x < WIDTH and 0 <= y < HEIGHT
+
+def is_wall(x, y):
+    return MAZE[y][x] == '#'
+
+def is_finish(x, y):
+    return MAZE[y][x] == 'F'
+
+def draw_maze(ball):
     pixels = []
     for y, row in enumerate(MAZE):
         for x, c in enumerate(row):
@@ -37,48 +55,57 @@ def draw_maze():
                 pixels.append(FIN)
             else:
                 pixels.append(PATH)
-    # Draw base maze
     sense.set_pixels(pixels)
-    # Draw ball on top
     sense.set_pixel(ball[0], ball[1], BALL)
 
-def move_pixel(dx, dy):
-    global ball
+def tilt_to_step():
+    raw = sense.get_accelerometer_raw()
+    x = raw['x']
+    y = raw['y']
 
-    # Clear the previous pixel
-    sense.clear()
+    # map to -1, 0, or +1 using threshold
+    dx = 1 if x >  TILT_THRESHOLD else (-1 if x < -TILT_THRESHOLD else 0)
+    dy = 1 if y >  TILT_THRESHOLD else (-1 if y < -TILT_THRESHOLD else 0)
 
-    # Calculate the new position
-    new_x = ball[0] + dx
-    new_y = ball[1] + dy
+    # prefer single-axis movement to avoid diagonal jumps
+    if abs(x) > abs(y):
+        dy = 0
+    else:
+        dx = 0
 
-    # Keep the pixel within the 8x8 grid (0-7)
-    if new_x < 0:
-        new_x = 0
-    elif new_x > 7:
-        new_x = 7
+    return dx, dy
 
-    if new_y < 0:
-        new_y = 0
-    elif new_y > 7:
-        new_y = 7
+def try_move(ball, dx, dy):
+    if dx == 0 and dy == 0:
+        return ball
+    nx = ball[0] + int(dx)
+    ny = ball[1] + int(dy)
+    if not in_bounds(nx, ny):
+        return ball
+    if not is_wall(nx, ny):
+        return [nx, ny]
+    return ball
 
-    # Update the global x and y to the new position
-    ball[0] = new_x
-    ball[1] = new_y
+# --- main ---
+ball = find_start()
+last_move = 0.0
 
 try:
+    draw_maze(ball)
     while True:
-        acceleration = sense.get_accelerometer_raw()
-        x = acceleration['x']
-        y = acceleration['y']
-
-        x = round(x, 0)
-        y = round(y, 0)
-
-        move_pixel(x, y)
-        draw_maze()
-        time.sleep(0.1)
+        now = time.time()
+        if now - last_move >= MOVE_DELAY:
+            dx, dy = tilt_to_step()
+            new_ball = try_move(ball, dx, dy)
+            if new_ball != ball:
+                ball = new_ball
+                draw_maze(ball)
+                if is_finish(ball[0], ball[1]):
+                    sense.show_message("WIN!", scroll_speed=0.06, text_colour=(0,255,120))
+                    ball = find_start()
+                    draw_maze(ball)
+            last_move = now
+        time.sleep(0.01)
 
 except KeyboardInterrupt:
     sense.clear()
