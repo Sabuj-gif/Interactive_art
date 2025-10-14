@@ -26,10 +26,6 @@ def set_mirrored(x, y, color):
         (7 - x, y),
         (x, 7 - y),
         (7 - x, 7 - y),
-        (y, x),
-        (7 - y, x),
-        (y, 7 - x),
-        (7 - y, 7 - x),
     ]
     for cx, cy in coords:
         if 0 <= cx < 8 and 0 <= cy < 8:
@@ -45,8 +41,8 @@ def mandala_mode(pixels):
         sense.clear()
 
 
-        dx = int(round(math.sin(t / 10) * 1)) 
-        dy = int(round(math.cos(t / 10) * 1)) 
+        dx = int(round(math.sin(t / 10) )) 
+        dy = int(round(math.cos(t / 10) )) 
 
         for px, py in pixels:
             nx, ny = px + dx, py + dy
